@@ -5,6 +5,7 @@ import Modal from './components/Modal.jsx';
 import DeleteConfirmation from './components/DeleteConfirmation.jsx';
 import logoImg from './assets/logo.png';
 import AvailablePlaces from './components/AvailablePlaces.jsx';
+import ErrorPage from './components/Error.jsx';
 
 import { updatedUserPlaces } from './http.js';
 
@@ -12,6 +13,7 @@ function App() {
   const selectedPlace = useRef();
 
   const [userPlaces, setUserPlaces] = useState([]);
+  const [ errorUpdatingPlaces, setErrorUpdatingPlaces ] = useState(null);
 
   const [modalIsOpen, setModalIsOpen] = useState(false);
 
@@ -34,8 +36,14 @@ function App() {
       }
       return [selectedPlace, ...prevPickedPlaces];
     });
-
-    const data = await updatedUserPlaces([...userPlaces, selectedPlace]);
+    try {
+      const data = await updatedUserPlaces([...userPlaces, selectedPlace]);
+    } catch (error) {
+      setUserPlaces(userPlaces)
+      setErrorUpdatingPlaces({
+        message: error.message || 'Failed to updated selected places. Please try again. '
+      });
+    }
   }
 
   const handleRemovePlace = useCallback(async function handleRemovePlace() {
@@ -48,6 +56,14 @@ function App() {
 
   return (
     <>
+      <Modal open={errorUpdatingPlaces} onClose={() => setErrorUpdatingPlaces(null)}>
+        <ErrorPage 
+          title="An Error Occurred"
+          message={errorUpdatingPlaces?.message}
+          onConfirm={() => setErrorUpdatingPlaces(null)}
+         />
+      </Modal>
+
       <Modal open={modalIsOpen} onClose={handleStopRemovePlace}>
         <DeleteConfirmation
           onCancel={handleStopRemovePlace}
