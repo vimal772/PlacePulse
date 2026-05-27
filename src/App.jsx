@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 
 import Places from './components/Places.jsx';
 import Modal from './components/Modal.jsx';
@@ -7,15 +7,35 @@ import logoImg from './assets/logo.png';
 import AvailablePlaces from './components/AvailablePlaces.jsx';
 import ErrorPage from './components/Error.jsx';
 
-import { updatedUserPlaces } from './http.js';
+import { updatedUserPlaces, fetchUserPlaces } from './http.js';
 
 function App() {
   const selectedPlace = useRef();
 
   const [userPlaces, setUserPlaces] = useState([]);
+  const [ errorUserPlaces, setErrorUserPlaces ] = useState(null);
+  const [ isFetchingUserPlaces, setIsFetchingUserPlaces ] = useState(false);
   const [ errorUpdatingPlaces, setErrorUpdatingPlaces ] = useState(null);
 
   const [modalIsOpen, setModalIsOpen] = useState(false);
+
+  useEffect(() => {
+    async function getUserPlaces() {
+      setIsFetchingUserPlaces(true);
+      try {
+        const places =await fetchUserPlaces()
+        setUserPlaces(places);
+      }catch(error){
+        console.error(error);
+        setErrorUserPlaces({
+          message: error.message || 'Failed to fetch user places. Please try again.'
+        });
+      }
+
+      setIsFetchingUserPlaces(false);
+    }
+    getUserPlaces();
+  }, []);
 
   function handleStartRemovePlace(place) {
     setModalIsOpen(true);
@@ -37,7 +57,7 @@ function App() {
       return [selectedPlace, ...prevPickedPlaces];
     });
     try {
-      const data = await updatedUserPlaces([...userPlaces, selectedPlace]);
+      const data = await updatedUserPlaces([selectedPlace, ...userPlaces]);
     } catch (error) {
       setUserPlaces(userPlaces)
       setErrorUpdatingPlaces({
@@ -91,12 +111,19 @@ function App() {
         </p>
       </header>
       <main>
+      {errorUserPlaces && <ErrorPage title="An Error Occurred"
+          message={errorUserPlaces?.message}
+          onConfirm={() => setErrorUserPlaces(null)} />}
+      {!errorUserPlaces && (
         <Places
           title="I'd like to visit ..."
           fallbackText="Select the places you would like to visit below."
           places={userPlaces}
+          isLoading={isFetchingUserPlaces}
+          LoadingText="Loading your places..."
           onSelectPlace={handleStartRemovePlace}
         />
+      )}
 
         <AvailablePlaces onSelectPlace={handleSelectPlace} />
       </main>

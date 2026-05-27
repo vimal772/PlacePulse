@@ -24,3 +24,14 @@ export async function updatedUserPlaces(places) {
 
     return response.message;
 }
+
+export async function fetchUserPlaces() {
+    const response = await fetch("http://localhost:3000/user-places");
+    const data = await response.json();
+    
+    if(!response.ok) {
+        throw new Error("Fetching user places failed");
+    }
+
+    return data.places;
+}
