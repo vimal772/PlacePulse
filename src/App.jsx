@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback } from 'react';
 
 import Places from './components/Places.jsx';
 import Modal from './components/Modal.jsx';
@@ -8,34 +8,20 @@ import AvailablePlaces from './components/AvailablePlaces.jsx';
 import ErrorPage from './components/Error.jsx';
 
 import { updatedUserPlaces, fetchUserPlaces } from './http.js';
+import { useFetch } from './hooks/useFetch.js';
 
 function App() {
   const selectedPlace = useRef();
-
-  const [userPlaces, setUserPlaces] = useState([]);
-  const [ errorUserPlaces, setErrorUserPlaces ] = useState(null);
-  const [ isFetchingUserPlaces, setIsFetchingUserPlaces ] = useState(false);
-  const [ errorUpdatingPlaces, setErrorUpdatingPlaces ] = useState(null);
-
+  const [errorUpdatingPlaces, setErrorUpdatingPlaces] = useState(null);
   const [modalIsOpen, setModalIsOpen] = useState(false);
 
-  useEffect(() => {
-    async function getUserPlaces() {
-      setIsFetchingUserPlaces(true);
-      try {
-        const places =await fetchUserPlaces()
-        setUserPlaces(places);
-      }catch(error){
-        console.error(error);
-        setErrorUserPlaces({
-          message: error.message || 'Failed to fetch user places. Please try again.'
-        });
-      }
+  const {
+    isFetching: isFetchingUserPlaces, 
+    errorMsg: errorUserPlaces,
+    data: userPlaces,
+    setData: setUserPlaces
+  } = useFetch(fetchUserPlaces, [])
 
-      setIsFetchingUserPlaces(false);
-    }
-    getUserPlaces();
-  }, []);
 
   function handleStartRemovePlace(place) {
     setModalIsOpen(true);
@@ -71,16 +57,16 @@ function App() {
       prevPickedPlaces.filter((place) => place.id !== selectedPlace.current.id)
     );
 
-    try{
-    await updatedUserPlaces(
-      userPlaces.filter((place) => place.id !== selectedPlace.current.id)
-    )
-  }catch(error){
-    setUserPlaces(userPlaces);
-    setErrorUpdatingPlaces({
-      message: error.message || 'Failed to remove the selected place. Please try again.'
-    });
-  }
+    try {
+      await updatedUserPlaces(
+        userPlaces.filter((place) => place.id !== selectedPlace.current.id)
+      )
+    } catch (error) {
+      setUserPlaces(userPlaces);
+      setErrorUpdatingPlaces({
+        message: error.message || 'Failed to remove the selected place. Please try again.'
+      });
+    }
 
     setModalIsOpen(false);
   }, [userPlaces]);
@@ -88,11 +74,11 @@ function App() {
   return (
     <>
       <Modal open={errorUpdatingPlaces} onClose={() => setErrorUpdatingPlaces(null)}>
-        <ErrorPage 
+        <ErrorPage
           title="An Error Occurred"
           message={errorUpdatingPlaces?.message}
           onConfirm={() => setErrorUpdatingPlaces(null)}
-         />
+        />
       </Modal>
 
       <Modal open={modalIsOpen} onClose={handleStopRemovePlace}>
@@ -111,19 +97,19 @@ function App() {
         </p>
       </header>
       <main>
-      {errorUserPlaces && <ErrorPage title="An Error Occurred"
+        {errorUserPlaces && <ErrorPage title="An Error Occurred"
           message={errorUserPlaces?.message}
           onConfirm={() => setErrorUserPlaces(null)} />}
-      {!errorUserPlaces && (
-        <Places
-          title="I'd like to visit ..."
-          fallbackText="Select the places you would like to visit below."
-          places={userPlaces}
-          isLoading={isFetchingUserPlaces}
-          LoadingText="Loading your places..."
-          onSelectPlace={handleStartRemovePlace}
-        />
-      )}
+        {!errorUserPlaces && (
+          <Places
+            title="I'd like to visit ..."
+            fallbackText="Select the places you would like to visit below."
+            places={userPlaces}
+            isLoading={isFetchingUserPlaces}
+            LoadingText="Loading your places..."
+            onSelectPlace={handleStartRemovePlace}
+          />
+        )}
 
         <AvailablePlaces onSelectPlace={handleSelectPlace} />
       </main>
